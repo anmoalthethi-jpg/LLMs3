@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Demystified - The Bare Truth</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React and Babel to run JSX in the browser without a build step -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @keyframes dash {
+            to { stroke-dashoffset: -100; }
+        }
+        .animate-in { animation: enter 0.5s ease-out; }
+        @keyframes enter {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Custom color utilities for dynamic React classes */
+        .bg-orange-500-20 { background-color: rgba(249, 115, 22, 0.1); }
+        .text-orange-400 { color: #fb923c; }
+        .border-orange-500-30 { border-color: rgba(249, 115, 22, 0.3); }
+        
+        .bg-emerald-500-20 { background-color: rgba(16, 185, 129, 0.1); }
+        .text-emerald-400 { color: #34d399; }
+        .border-emerald-500-30 { border-color: rgba(16, 185, 129, 0.3); }
+        
+        .bg-purple-500-20 { background-color: rgba(168, 85, 247, 0.1); }
+        .text-purple-400 { color: #c084fc; }
+        .border-purple-500-30 { border-color: rgba(168, 85, 247, 0.3); }
+
+        .bg-blue-500-20 { background-color: rgba(59, 130, 246, 0.1); }
+        .text-blue-400 { color: #60a5fa; }
+        .border-blue-500-30 { border-color: rgba(59, 130, 246, 0.3); }
+    </style>
+</head>
+<body class="bg-slate-950">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        // Inline SVG Icon Components
+        const IconWrapper = ({ children, className = "w-6 h-6" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+                {children}
+            </svg>
+        );
+
+        const CpuIcon = (props) => (
+            <IconWrapper {...props}>
+                <rect x="4" y="4" width="16" height="16" rx="2" ry="2"></rect>
+                <rect x="9" y="9" width="6" height="6"></rect>
+                <line x1="9" y1="1" x2="9" y2="4"></line>
+                <line x1="15" y1="1" x2="15" y2="4"></line>
+                <line x1="9" y1="20" x2="9" y2="23"></line>
+                <line x1="15" y1="20" x2="15" y2="23"></line>
+                <line x1="20" y1="9" x2="23" y2="9"></line>
+                <line x1="20" y1="15" x2="23" y2="15"></line>
+                <line x1="1" y1="9" x2="4" y2="9"></line>
+                <line x1="1" y1="15" x2="4" y2="15"></line>
+            </IconWrapper>
+        );
+
+        const ThermometerIcon = (props) => (
+            <IconWrapper {...props}>
+                <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path>
+            </IconWrapper>
+        );
+
+        const HashIcon = (props) => (
+            <IconWrapper {...props}>
+                <line x1="4" y1="9" x2="20" y2="9"></line>
+                <line x1="4" y1="15" x2="20" y2="15"></line>
+                <line x1="10" y1="3" x2="8" y2="21"></line>
+                <line x1="16" y1="3" x2="14" y2="21"></line>
+            </IconWrapper>
+        );
+
+        const TrendingUpIcon = (props) => (
+            <IconWrapper {...props}>
+                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                <polyline points="17 6 23 6 23 12"></polyline>
+            </IconWrapper>
+        );
+
+        const InfoIcon = (props) => (
+            <IconWrapper {...props}>
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="16" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </IconWrapper>
+        );
+
+        const AlertTriangleIcon = (props) => (
+            <IconWrapper {...props}>
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </IconWrapper>
+        );
+
+        const XIcon = (props) => (
+            <IconWrapper {...props}>
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+            </IconWrapper>
+        );
+
+        const ZapIcon = (props) => (
+            <IconWrapper {...props}>
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </IconWrapper>
+        );
+
+        const HelpIcon = (props) => (
+            <IconWrapper {...props}>
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </IconWrapper>
+        );
+
+        const App = () => {
+            const [activeFeature, setActiveFeature] = useState(null);
+            const [view, setView] = useState('explainer');
+
+            const features = {
+                prediction: {
+                    id: 'prediction',
+                    title: 'The Core: Prediction',
+                    icon: <CpuIcon className="w-6 h-6" />,
+                    color: 'blue',
+                    description: 'LLMs do not "think." They are massive statistical engines designed to predict the next piece of data.',
+                    details: [
+                        'Intelligence is actually pattern completion at scale.',
+                        'The model learns relationships from massive datasets.',
+                        'It identifies the most likely word (token) to follow the previous ones.',
+                        'No intent, consciousness, or hidden agenda exists—just math.'
+                    ]
+                },
+                temperature: {
+                    id: 'temperature',
+                    title: 'The Dial: Temperature',
+                    icon: <ThermometerIcon className="w-6 h-6" />,
+                    color: 'orange',
+                    description: 'This controls the randomness of the output. It is a probability adjustment, not an emotional state.',
+                    details: [
+                        'Low Temperature: Safer, more predictable, and "boring" answers.',
+                        'High Temperature: Increased creativity, variation, and randomness.',
+                        'It determines how strictly the model sticks to the #1 most likely choice.',
+                        'It is purely a mathematical probability distribution adjustment.'
+                    ]
+                },
+                tokens: {
+                    id: 'tokens',
+                    title: 'The Building Blocks: Tokens',
+                    icon: <HashIcon className="w-6 h-6" />,
+                    color: 'emerald',
+                    description: "Models don't see words or ideas; they see numerical representations of text chunks.",
+                    details: [
+                        'Text is converted into chunks called tokens.',
+                        'Every answer is built token by token.',
+                        'The context window is the limit of tokens the model can "see" at once.',
+                        'Thinking of it as numerical sequences removes the illusion of understanding.'
+                    ]
+                },
+                probability: {
+                    id: 'probability',
+                    title: 'The Map: Probability Patterns',
+                    icon: <TrendingUpIcon className="w-6 h-6" />,
+                    color: 'purple',
+                    description: 'Everything generated is based on likelihood, not a grasp of reality or reasoning.',
+                    details: [
+                        'Fluency is often mistaken for intelligence.',
+                        'The model has learned the structure of human language, not its meaning.',
+                        'Realism is not reasoning.',
+                        'It generates what sounds right, which isn\'t always what is true.'
+                    ]
+                }
+            };
+
+            const closeModal = () => setActiveFeature(null);
+
+            return (
+                <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-blue-500/30">
+                    <div className="fixed inset-0 overflow-hidden pointer-events-none">
+                        <div className="absolute -top-24 -left-24 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl animate-pulse" />
+                        <div className="absolute top-1/2 -right-24 w-80 h-80 bg-purple-600/10 rounded-full blur-3xl" />
+                        <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-emerald-600/5 rounded-full blur-3xl" />
+                    </div>
+
+                    <main className="relative z-10 max-w-5xl mx-auto px-6 py-12">
+                        <nav className="flex justify-center mb-12">
+                            <div className="inline-flex bg-slate-900 p-1 rounded-xl border border-slate-800 shadow-xl">
+                                <button 
+                                    onClick={() => setView('explainer')}
+                                    className={`px-6 py-2 rounded-lg font-bold text-sm transition-all flex items-center gap-2 ${view === 'explainer' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}
+                                >
+                                    <ZapIcon className="w-4 h-4" />
+                                    Interactive Engine
+                                </button>
+                                <button 
+                                    onClick={() => setView('aims')}
+                                    className={`px-6 py-2 rounded-lg font-bold text-sm transition-all flex items-center gap-2 ${view === 'aims' ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-400 hover:text-white'}`}
+                                >
+                                    <HelpIcon className="w-4 h-4" />
+                                    Aims & Instructions
+                                </button>
+                            </div>
+                        </nav>
+
+                        {view === 'aims' ? (
+                            <div className="animate-in">
+                                <section className="bg-slate-900/50 border border-slate-800 rounded-3xl p-8 md:p-12 space-y-12">
+                                    <div className="space-y-6">
+                                        <h2 className="text-3xl font-black text-blue-400 flex items-center gap-3">
+                                            <ZapIcon className="w-8 h-8" />
+                                            Aims & Objectives
+                                        </h2>
+                                        <p className="text-slate-300 text-lg leading-relaxed">
+                                            The primary goal of this application is to <strong>demystify Large Language Models (LLMs)</strong> and combat the fear associated with AI by revealing the simple mathematical mechanisms behind their seemingly human intelligence.
+                                        </p>
+                                        <div className="grid md:grid-cols-3 gap-6">
+                                            <div className="p-6 rounded-2xl bg-slate-800/50 border border-slate-700">
+                                                <h4 className="font-bold text-white mb-2 italic">1. Reveal the Mechanism</h4>
+                                                <p className="text-slate-400 text-sm">To explain that AI doesn't "think"—it predicts patterns using statistical relationships learned from vast datasets.</p>
+                                            </div>
+                                            <div className="p-6 rounded-2xl bg-slate-800/50 border border-slate-700">
+                                                <h4 className="font-bold text-white mb-2 italic">2. Define Key Concepts</h4>
+                                                <p className="text-slate-400 text-sm">Clarify terminology like Tokens, Temperature, and Probabilities to remove the "magic" from the process.</p>
+                                            </div>
+                                            <div className="p-6 rounded-2xl bg-slate-800/50 border border-slate-700">
+                                                <h4 className="font-bold text-white mb-2 italic">3. Pivot the Focus</h4>
+                                                <p className="text-slate-400 text-sm">Shift the perceived risk from "AI consciousness" to the "human risk" of using powerful tools without understanding them.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="pt-8 border-t border-slate-800">
+                                        <h2 className="text-2xl font-black text-white mb-6">How to Navigate</h2>
+                                        <div className="space-y-4">
+                                            <div className="flex gap-4 items-start p-4 rounded-xl hover:bg-white/5">
+                                                <div className="w-8 h-8 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 font-bold">1</div>
+                                                <p className="text-slate-300"><span className="text-white font-semibold">The Interactive Engine:</span> Switch back to the "Interactive Engine" tab to see the visual infographic representation of an LLM.</p>
+                                            </div>
+                                            <div className="flex gap-4 items-start p-4 rounded-xl hover:bg-white/5">
+                                                <div className="w-8 h-8 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0 font-bold">2</div>
+                                                <p className="text-slate-300"><span className="text-white font-semibold">Click Hotspots:</span> Tap or click on any pulsing node (Temperature, Tokens, etc.) in the visual engine to open a feature breakdown.</p>
+                                            </div>
+                                        </div>
+                                        <button onClick={() => setView('explainer')} className="mt-8 w-full py-4 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-black uppercase tracking-widest transition-all">Enter the Experience</button>
+                                    </div>
+                                </section>
+                            </div>
+                        ) : (
+                            <div className="animate-in">
+                                <header className="text-center mb-16 space-y-4">
+                                    <h1 className="text-4xl md:text-6xl font-black tracking-tight bg-gradient-to-r from-white via-blue-100 to-slate-400 bg-clip-text text-transparent">The Bare Truth About LLMs</h1>
+                                    <p className="text-xl text-slate-400 max-w-2xl mx-auto font-light leading-relaxed">Most fear comes from misunderstanding. Explore the engine components below to see the math inside the machine.</p>
+                                </header>
+
+                                <div className="relative bg-slate-900/50 border border-slate-800 rounded-3xl p-8 md:p-12 mb-16 overflow-hidden">
+                                    <div className="absolute inset-0 opacity-20 pointer-events-none">
+                                        <svg className="w-full h-full" viewBox="0 0 800 400">
+                                            <path d="M 0 200 Q 200 150 400 200 T 800 200" fill="none" stroke="currentColor" strokeWidth="1" className="text-blue-500" style={{animation: 'dash 10s linear infinite'}} strokeDasharray="10,20" />
+                                            <path d="M 0 250 Q 200 300 400 250 T 800 250" fill="none" stroke="currentColor" strokeWidth="1" className="text-purple-500" style={{animation: 'dash 15s linear infinite'}} strokeDasharray="15,25" />
+                                        </svg>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center relative">
+                                        <div className="flex justify-center items-center h-80 relative">
+                                            <button onClick={() => setActiveFeature(features.prediction)} className="group relative flex items-center justify-center w-40 h-40 rounded-full bg-blue-600/20 border-2 border-blue-500/50 hover:bg-blue-600/40 transition-all duration-500 z-20 shadow-[0_0_50px_-12px_rgba(59,130,246,0.5)]">
+                                                <div className="absolute inset-0 rounded-full animate-ping bg-blue-500/20" />
+                                                <CpuIcon className="w-16 h-16 text-blue-400 group-hover:scale-110 transition-transform" />
+                                                <span className="absolute -bottom-10 whitespace-nowrap font-bold text-blue-400 uppercase tracking-widest text-xs">Prediction Engine</span>
+                                            </button>
+
+                                            <div className="absolute w-full h-full flex items-center justify-center pointer-events-none">
+                                                <button onClick={() => setActiveFeature(features.temperature)} className="pointer-events-auto absolute top-0 left-1/4 group flex flex-col items-center">
+                                                    <div className="w-12 h-12 rounded-xl bg-orange-500-20 border border-orange-500-30 flex items-center justify-center group-hover:scale-110 transition-all"><ThermometerIcon className="w-6 h-6 text-orange-400" /></div>
+                                                    <span className="mt-2 text-[10px] font-bold text-orange-400 uppercase tracking-tighter">Temperature</span>
+                                                </button>
+                                                <button onClick={() => setActiveFeature(features.tokens)} className="pointer-events-auto absolute bottom-4 left-10 group flex flex-col items-center">
+                                                    <div className="w-12 h-12 rounded-xl bg-emerald-500-20 border border-emerald-500-30 flex items-center justify-center group-hover:scale-110 transition-all"><HashIcon className="w-6 h-6 text-emerald-400" /></div>
+                                                    <span className="mt-2 text-[10px] font-bold text-emerald-400 uppercase tracking-tighter">Tokens</span>
+                                                </button>
+                                                <button onClick={() => setActiveFeature(features.probability)} className="pointer-events-auto absolute top-1/2 right-0 group flex flex-col items-center">
+                                                    <div className="w-12 h-12 rounded-xl bg-purple-500-20 border border-purple-500-30 flex items-center justify-center group-hover:scale-110 transition-all"><TrendingUpIcon className="w-6 h-6 text-purple-400" /></div>
+                                                    <span className="mt-2 text-[10px] font-bold text-purple-400 uppercase tracking-tighter">Probabilities</span>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-6">
+                                            <div className="p-6 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm">
+                                                <h3 className="text-xl font-bold mb-3 flex items-center text-blue-300"><InfoIcon className="w-5 h-5 mr-2" />Fluency ≠ Intelligence</h3>
+                                                <p className="text-slate-400 text-sm leading-relaxed">The gap between realism and reasoning is where fear and conspiracy creep in. When the mechanism is invisible, we fill the void with imagination.</p>
+                                            </div>
+                                            <div className="flex flex-wrap gap-3">
+                                                {Object.values(features).map((feat) => (
+                                                    <button key={feat.id} onClick={() => setActiveFeature(feat)} className="px-4 py-2 rounded-lg bg-slate-800 border border-slate-700 hover:bg-slate-700 hover:border-slate-500 transition-all text-xs font-semibold flex items-center gap-2">
+                                                        {feat.icon}{feat.title.split(': ')[1]}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <section className="bg-red-500/5 border border-red-500/20 rounded-3xl p-8 flex flex-col md:flex-row items-center gap-8">
+                                    <div className="shrink-0 w-16 h-16 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center"><AlertTriangleIcon className="w-8 h-8 text-red-500" /></div>
+                                    <div className="space-y-2">
+                                        <h2 className="text-2xl font-bold text-red-100">The Real Risk</h2>
+                                        <p className="text-slate-400 font-light leading-relaxed">AI is not "taking over." It is scaling pattern recognition. The real danger is humans using powerful tools without understanding their fundamental nature as statistical predictors.</p>
+                                    </div>
+                                </section>
+                            </div>
+                        )}
+
+                        {activeFeature && (
+                            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                                <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-md" onClick={closeModal} />
+                                <div className="relative w-full max-w-lg bg-slate-900 border border-slate-700 rounded-3xl p-8 shadow-2xl">
+                                    <button onClick={closeModal} className="absolute top-4 right-4 p-2 text-slate-500 hover:text-white transition-colors"><XIcon className="w-6 h-6" /></button>
+                                    <div className={`inline-flex p-3 rounded-2xl mb-6 bg-${activeFeature.color}-500-20 text-${activeFeature.color}-400 border border-${activeFeature.color}-500-30`}>{activeFeature.icon}</div>
+                                    <h2 className="text-2xl font-black mb-2 text-white">{activeFeature.title}</h2>
+                                    <p className="text-slate-400 mb-8 leading-relaxed italic">"{activeFeature.description}"</p>
+                                    <ul className="space-y-4">
+                                        {activeFeature.details.map((detail, idx) => (
+                                            <li key={idx} className="flex items-start gap-4">
+                                                <div className="mt-1.5 shrink-0 w-2 h-2 rounded-full bg-slate-500" />
+                                                <span className="text-slate-300 text-sm leading-relaxed">{detail}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <button onClick={closeModal} className="mt-8 w-full py-4 bg-slate-800 border border-slate-700 hover:bg-slate-700 transition-all font-bold text-sm tracking-widest uppercase">Got it</button>
+                                </div>
+                            </div>
+                        )}
+
+                        <footer className="mt-20 text-center text-slate-600 text-xs border-t border-slate-900 pt-8 pb-12 space-y-4">
+                            <p>Pattern Completion at Scale &bull; No Intent &bull; No Consciousness &bull; Static Single File</p>
+                            <p className="text-slate-500">
+                                Created by <a href="https://www.linkedin.com/in/anmoal-singh-thethi/" target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:text-blue-400 transition-colors underline decoration-blue-500/30 underline-offset-4 font-medium">Anmoal Thethi</a>
+                            </p>
+                        </footer>
+                    </main>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
